@@ -9,8 +9,7 @@ CREATE USER IF NOT EXISTS llm_reader IDENTIFIED BY '${CLICKHOUSE_READER_PASSWORD
 SETTINGS
     readonly = 1,
     max_execution_time = 5,
-    max_result_rows = 500,
-    result_overflow_mode = 'break',
+    limit = 500, -- rows returned. max_result_rows alone only stops after a whole block (65k rows)
     max_rows_to_read = 100000000,
     max_memory_usage = 1000000000,
     final = 1, -- count every trip once, even if a duplicate is not merged away yet

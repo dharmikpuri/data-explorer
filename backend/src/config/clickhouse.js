@@ -1,12 +1,14 @@
-import { createClient } from "@clickhouse/client";
+import { ClickHouseLogLevel, createClient } from "@clickhouse/client";
 
 const url = process.env.CLICKHOUSE_URL || "http://localhost:8123";
 const database = "taxi";
+const log = { level: ClickHouseLogLevel.OFF }; // errors are logged where they are handled
 
 // Used by the loader, the worker and our own fixed queries.
 export const db = createClient({
   url,
   database,
+  log,
   username: "app",
   password: process.env.CLICKHOUSE_PASSWORD || "localdev",
   request_timeout: 60000,
@@ -18,6 +20,7 @@ export const db = createClient({
 export const readerDb = createClient({
   url,
   database,
+  log,
   username: "llm_reader",
   password: process.env.CLICKHOUSE_READER_PASSWORD || "localreader",
   request_timeout: 10000,

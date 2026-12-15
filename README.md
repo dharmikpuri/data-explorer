@@ -24,12 +24,11 @@ Other commands:
 
 ```bash
 docker compose logs -f worker                             # inserted / rejected / failed counts
+docker compose exec api npm run queues                    # messages in the queue and the dead-letter queue
 docker compose exec api npm run benchmark                 # before and after numbers
 docker compose down -v                                    # remove everything, including the data
 cd backend && npm install && npm test                     # unit tests, no Docker needed
 ```
-
-The queues, including the dead-letter queue, are visible on http://localhost:9325.
 
 ## How it works
 

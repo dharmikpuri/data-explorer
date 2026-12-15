@@ -44,8 +44,7 @@ services:
   elasticmq:
     image: softwaremill/elasticmq-native:1.7.1
     ports:
-      - "127.0.0.1:9324:9324" # SQS API
-      - "127.0.0.1:9325:9325" # web UI to see the queues
+      - "127.0.0.1:9324:9324"
     volumes:
       - ./elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
 

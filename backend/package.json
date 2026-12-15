@@ -10,7 +10,8 @@
     "worker": "node worker.js",
     "load": "node scripts/load-initial.js",
     "stream": "node scripts/producer.js",
-    "benchmark": "node scripts/benchmark.js"
+    "benchmark": "node scripts/benchmark.js",
+    "queues": "node scripts/queues.js"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "^3.1191.0",

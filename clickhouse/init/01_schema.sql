@@ -43,3 +43,27 @@ CREATE TABLE IF NOT EXISTS taxi.zones
 )
 ENGINE = MergeTree
 ORDER BY location_id;
+
+-- Remembers that the initial load finished, so "docker compose up" doesn't repeat it.
+CREATE TABLE IF NOT EXISTS taxi.load_log
+(
+    name        String,
+    finished_at DateTime DEFAULT now()
+)
+ENGINE = MergeTree
+ORDER BY name;
+
+-- Pre-aggregated trips per day and pickup zone, used by the "top zones" report.
+-- Rebuilt from trips FINAL every minute. A normal materialized view would add up rows as they
+-- are inserted and count duplicates twice, a refreshable one can't.
+CREATE MATERIALIZED VIEW IF NOT EXISTS taxi.zone_daily
+REFRESH EVERY 1 MINUTE
+ENGINE = MergeTree
+ORDER BY (day, pu_location_id)
+AS SELECT
+    toDate(pickup_at) AS day,
+    pu_location_id,
+    count()           AS trips,
+    sum(total_amount) AS revenue
+FROM taxi.trips FINAL
+GROUP BY day, pu_location_id;

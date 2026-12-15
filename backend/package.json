@@ -5,6 +5,21 @@
   "type": "module",
   "description": "Data Explorer API, ingestion worker and loader scripts.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node index.js",
+    "worker": "node worker.js",
+    "load": "node scripts/load-initial.js",
+    "stream": "node scripts/producer.js",
+    "benchmark": "node scripts/benchmark.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1191.0",
+    "@clickhouse/client": "^1.26.0",
+    "@google/genai": "^3.9.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "hyparquet": "^1.35.1",
+    "hyparquet-compressors": "^1.1.5"
   }
 }

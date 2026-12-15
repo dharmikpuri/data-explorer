@@ -13,7 +13,7 @@ cp .env.example .env          # add GEMINI_API_KEY
 docker compose up --build     # app on http://localhost:8080
 ```
 
-The first start downloads the parquet file (64 MB) and loads 1 to 21 January, about 2.4 million trips. The app is usable while it loads. Wait for `Initial load done` in the `loader` logs, then start the live stream in a second terminal:
+The first start downloads the parquet file (64 MB) and loads 1 to 21 January, about 2.4 million trips. On my laptop that took under 2 minutes. The app is usable while it loads. Wait for `Initial load done` in the `loader` logs, then start the live stream in a second terminal:
 
 ```bash
 docker compose run --rm producer                          # 500 rows per second
@@ -80,8 +80,10 @@ The three queries are in `backend/src/queries/reports.js` and can be called dire
 
 | | Median time | Rows read |
 | --- | --- | --- |
-| Before (`trips FINAL`) | TODO | TODO |
-| After (`zone_daily`) | TODO | TODO |
+| Before (`trips FINAL`) | 178 ms | 2,406,366 |
+| After (`zone_daily`) | 6 ms | 5,341 |
+
+Measured with `npm run benchmark` on a laptop after the initial load (2,386,706 trips, median of 10 runs). Both versions return the same answer. What helped is the pre-aggregation: 450 times fewer rows to read, and no `FINAL`.
 
 `zone_daily` is a *refreshable* materialized view, rebuilt every minute. A normal one adds rows up as they are inserted, so it would count duplicates twice. The trade-off is that this report can be a minute behind. Questions in the chat always read `trips`.
 
@@ -90,7 +92,7 @@ The three queries are in `backend/src/queries/reports.js` and can be called dire
 Gemini has two tools: `run_query` (SQL, title, chart type and columns) and `cannot_answer` (a reason). It must call one of them, so the reply is always structured. A second, smaller call writes the summary from the result rows and is streamed.
 
 1. **SQL checks in the API** (`sqlGuard.js`): one statement, must start with `SELECT` or `WITH`, only the `trips` and `zones` tables, no table functions such as `url()`, no `SETTINGS`.
-2. **Database user** (`02_reader.sh`): even if a check misses something, `llm_reader` is read-only, can read only the listed columns, and has limits of 5 seconds, 500 result rows and 1 GB of memory.
+2. **Database user** (`02_reader.sh`): even if a check misses something, `llm_reader` is read-only, can read only the listed columns, and has limits of 5 seconds, 500 returned rows and 1 GB of memory.
 
 What the user sees when something goes wrong:
 
@@ -106,25 +108,17 @@ If a user asks to delete data, the prompt tells the model to pass the statement 
 
 ## Cost and scale
 
-**Tokens per question (estimate from prompt sizes, TODO replace with the measured average):**
+**Tokens per question.** Measured over 12 different questions with Gemini 3.5 Flash-Lite, both calls together, one of them with a corrected query: **1,109 input and 178 output tokens** on average. The API logs these numbers for every question (`[ask] answered tokens in=... out=...`).
 
-| Call | Input | Output |
-| --- | --- | --- |
-| Question to SQL | 700 | 150 |
-| Summary | 500 | 70 |
-| Total | 1,200 | 220 |
+**Cost of 1 million questions a month.** Paid tier, $0.30 per 1M input tokens and $2.50 per 1M output tokens (December 2026):
 
-The API logs the real numbers for every question (`[ask] answered tokens in=... out=...`).
+- Input: 1,109 × $0.30 = $333
+- Output: 178 × $2.50 = $445
+- Total: about **$780**, plus a server for ClickHouse, the API and the worker.
 
-**Cost of 1 million questions a month.** Gemini 3.5 Flash-Lite, paid tier, $0.30 per 1M input tokens and $2.50 per 1M output tokens (December 2026):
+This assumes questions like the ones I tested, no cache hits, and the main model answering every time.
 
-- Input: 1,200 × 1M × $0.30 / 1M = $360
-- Output: 220 × 1M × $2.50 / 1M = $550
-- Total: about **$910**, plus a server for ClickHouse, the API and the worker.
-
-This assumes one try per question, and no retries or caching.
-
-**What cuts the cost: caching the SQL.** The app remembers question → SQL for repeated questions and skips the first call. The query still runs, so the answer uses the latest rows. A cache hit saves 700 input and 150 output tokens, about 64% of that question's cost. If 30% of questions repeat, that is about $175 a month (19%). The cache is in memory. With more than one API server it should move to Redis.
+**What cuts the cost: caching the SQL.** The app remembers question → SQL for repeated questions and skips the first call. The query still runs, so the answer uses the latest rows. For "top 10 pickup zones by total revenue" this went from 1,004 input and 214 output tokens to 310 and 67, about 69% cheaper. If 30% of questions repeat, that saves roughly $170 a month (22%). The cache is in memory. With more than one API server it should move to Redis.
 
 **What breaks first at 100x:**
 

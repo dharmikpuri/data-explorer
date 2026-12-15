@@ -6,8 +6,8 @@ import { backoffMs, sleep } from "./retry.js";
 const REQUEST_TIMEOUT_MS = 25000;
 const TRIES_PER_MODEL = 2;
 
-// Cheapest first. The next model is used only when one is out of quota or unavailable.
-const MODELS = (process.env.GEMINI_MODELS || "gemini-3.5-flash-lite,gemini-2.5-flash,gemini-flash-lite-latest")
+// The next model is used only when the one before it is out of quota or unavailable.
+const MODELS = (process.env.GEMINI_MODELS || "gemini-3.5-flash-lite,gemini-flash-lite-latest")
   .split(",")
   .map((model) => model.trim())
   .filter(Boolean);

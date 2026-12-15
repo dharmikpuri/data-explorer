@@ -1,3 +1,19 @@
+x-backend: &backend
+  build: ./backend
+  environment: &backend-env
+    CLICKHOUSE_URL: http://clickhouse:8123
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-localdev}
+    CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-localreader}
+    SQS_ENDPOINT: http://elasticmq:9324
+    SQS_QUEUE_URL: http://elasticmq:9324/000000000000/trips-ingest
+    AWS_REGION: us-east-1
+    # ElasticMQ doesn't check these, but the AWS SDK needs some value
+    AWS_ACCESS_KEY_ID: local
+    AWS_SECRET_ACCESS_KEY: local
+    DATA_DIR: /data
+  volumes:
+    - dataset:/data
+
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:26.8
@@ -5,30 +21,80 @@ services:
       CLICKHOUSE_DB: taxi
       CLICKHOUSE_USER: app
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-localdev}
+      CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-localreader}
       # lets the init scripts create the read-only user for the AI layer
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
     ports:
-      - "8123:8123"
+      - "127.0.0.1:8123:8123"
     volumes:
       - clickhouse-data:/var/lib/clickhouse
-      - ./clickhouse/init:/docker-entrypoint-initdb.d
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
     ulimits:
       nofile:
         soft: 262144
         hard: 262144
     healthcheck:
-      test: ["CMD", "clickhouse-client", "--user", "app", "--password", "${CLICKHOUSE_PASSWORD:-localdev}", "--query", "SELECT 1"]
+      # "--host clickhouse" and not localhost: while the init scripts run the server only
+      # listens on localhost, so this stays unhealthy until the tables exist
+      test: ["CMD", "clickhouse-client", "--host", "clickhouse", "--user", "app", "--password", "${CLICKHOUSE_PASSWORD:-localdev}", "--query", "SELECT 1"]
       interval: 5s
-      timeout: 3s
-      retries: 20
+      timeout: 5s
+      retries: 30
 
   elasticmq:
     image: softwaremill/elasticmq-native:1.7.1
     ports:
-      - "9324:9324" # SQS API
-      - "9325:9325" # web UI to see queues
+      - "127.0.0.1:9324:9324" # SQS API
+      - "127.0.0.1:9325:9325" # web UI to see the queues
     volumes:
       - ./elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
 
+  # Runs once: zones + trips from 1 to 21 January, then exits.
+  loader:
+    <<: *backend
+    command: node scripts/load-initial.js
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+  worker:
+    <<: *backend
+    command: node worker.js
+    restart: unless-stopped
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODELS: ${GEMINI_MODELS:-}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+  # The live stream. Not started by "up", run: docker compose run --rm producer
+  producer:
+    <<: *backend
+    profiles: ["stream"]
+    entrypoint: ["node", "scripts/producer.js"]
+    depends_on:
+      - elasticmq
+
 volumes:
   clickhouse-data:
+  dataset:

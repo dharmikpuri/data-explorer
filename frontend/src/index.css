@@ -9,7 +9,10 @@
   --series: #257de0;
   --action: #191919;
   --on-action: #ffffff;
+  --taxi: #f7c600; /* NYC taxi yellow, always with dark text on it */
+  --on-taxi: #191919;
   --blocked: #a32020;
+  --blocked-bg: #fdf1f1;
   --live: #008a17;
   font-family: "Segoe UI", system-ui, sans-serif;
 }
@@ -26,7 +29,8 @@
     --series: #338ced;
     --action: #efefef;
     --on-action: #191919;
-    --blocked: #f08a8a;
+    --blocked: #f5a3a3;
+    --blocked-bg: #2c1a1a;
     --live: #0aac23;
   }
 }
@@ -68,27 +72,47 @@ button:disabled {
   flex-direction: column;
 }
 
-header,
+.header-inner,
 main,
 footer {
   width: 100%;
-  max-width: 820px;
+  max-width: 900px;
   margin: 0 auto;
   padding-inline: 16px;
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
-  padding-block: 16px;
+  padding-block: 12px;
 }
 
 h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   font-size: 18px;
+}
+
+h1 svg {
+  padding: 5px;
+  width: 32px;
+  height: 32px;
+  color: var(--on-taxi);
+  background: var(--taxi);
+  border-radius: 8px;
 }
 
 .badge {
@@ -103,24 +127,26 @@ h1 {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
+  margin-right: 8px;
   border-radius: 50%;
   background: var(--live);
 }
 
 main {
   flex: 1;
-  padding-bottom: 24px;
+  padding-block: 24px;
 }
 
 .welcome {
-  padding-top: 12vh;
+  padding-top: 10vh;
 }
 
 .welcome h2 {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.2;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .welcome p {
@@ -129,25 +155,39 @@ main {
 }
 
 .suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
 }
 
 .suggestions button {
-  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
   text-align: left;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
+}
+
+.suggestions svg {
+  flex: none;
+  color: var(--muted);
 }
 
 .suggestions button:hover {
-  background: var(--hover);
+  border-color: var(--muted);
 }
 
 .exchange {
   margin-bottom: 32px;
+  scroll-margin-top: 76px;
+}
+
+/* Leaves room below so a new question can sit at the top of the screen. */
+.exchange:last-child:not(:first-child) {
+  min-height: calc(100dvh - 190px);
 }
 
 .question {
@@ -162,7 +202,7 @@ main {
 }
 
 .answer {
-  padding: 16px;
+  padding: 20px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -173,11 +213,26 @@ main {
 }
 
 .answer > * + * {
-  margin-top: 14px;
+  margin-top: 16px;
+}
+
+.answer-text {
+  max-width: 68ch;
 }
 
 .answer h2 {
-  font-size: 15px;
+  font-size: 16px;
+}
+
+.single-value {
+  color: var(--muted);
+}
+
+.single-value strong {
+  display: block;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--text);
 }
 
 .status {
@@ -221,7 +276,10 @@ main {
 }
 
 .notice-blocked {
+  padding: 12px 14px;
   color: var(--blocked);
+  background: var(--blocked-bg);
+  border-radius: 8px;
 }
 
 .notice button {
@@ -243,6 +301,12 @@ main {
 .charts {
   display: grid;
   gap: 20px;
+}
+
+@media (min-width: 760px) {
+  .charts-pair {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 figure {
@@ -351,8 +415,8 @@ footer {
   place-items: center;
   width: 40px;
   height: 40px;
-  color: var(--on-action);
-  background: var(--action);
+  color: var(--on-taxi);
+  background: var(--taxi);
   border: 0;
   border-radius: 8px;
 }

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { CalendarDays, CarTaxiFront, Clock, CreditCard, MapPin } from "lucide-react";
 import { askQuestion } from "./api/ask";
 import Answer from "./components/Answer";
 import Composer from "./components/Composer";
 import LiveBadge from "./components/LiveBadge";
 
 const SUGGESTIONS = [
-  "Average trip distance and fare by hour of day",
-  "Top 10 pickup zones by total revenue",
-  "How did the number of trips change day over day?",
-  "What share of trips is paid by credit card?",
+  { icon: MapPin, text: "Top 10 pickup zones by total revenue" },
+  { icon: Clock, text: "Average trip distance and fare by hour of day" },
+  { icon: CalendarDays, text: "How did the number of trips change day over day?" },
+  { icon: CreditCard, text: "What share of trips is paid by credit card?" },
 ];
 
 const newAnswer = () => ({ status: "Sending", text: "", sql: "", result: null, error: null, done: false });
@@ -27,11 +28,13 @@ export default function App() {
   const [messages, setMessages] = useState([]); // { id, question, answer }
   const [busy, setBusy] = useState(false);
   const requestRef = useRef(null);
-  const endRef = useRef(null);
+  const lastRef = useRef(null);
 
+  // Bring a new question to the top, then leave the scroll alone so the answer can be read
+  // from its first line while the rest is still arriving.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+    lastRef.current?.scrollIntoView({ block: "start" });
+  }, [messages.length]);
 
   const updateAnswer = (id, change) =>
     setMessages((current) =>
@@ -69,8 +72,12 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>Data Explorer</h1>
-        <LiveBadge />
+        <div className="header-inner">
+          <h1>
+            <CarTaxiFront size={22} aria-hidden="true" /> Data Explorer
+          </h1>
+          <LiveBadge />
+        </div>
       </header>
 
       <main>
@@ -79,22 +86,22 @@ export default function App() {
             <h2>Ask about NYC yellow taxi trips</h2>
             <p>January 2026. You get a short answer, a chart and the SQL behind it.</p>
             <div className="suggestions">
-              {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} type="button" onClick={() => ask(suggestion)}>
-                  {suggestion}
+              {SUGGESTIONS.map(({ icon: Icon, text }) => (
+                <button key={text} type="button" onClick={() => ask(text)}>
+                  <Icon size={20} aria-hidden="true" />
+                  {text}
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        {messages.map(({ id, question, answer }) => (
-          <section key={id} className="exchange">
+        {messages.map(({ id, question, answer }, index) => (
+          <section key={id} className="exchange" ref={index === messages.length - 1 ? lastRef : null}>
             <p className="question">{question}</p>
             <Answer message={answer} busy={busy} onRetry={() => ask(question, id)} />
           </section>
         ))}
-        <div ref={endRef} />
       </main>
 
       <footer>

@@ -1,11 +1,12 @@
 import { CircleAlert, LoaderCircle, RotateCcw, ShieldAlert } from "lucide-react";
 import ResultChart from "./ResultChart";
 import ResultTable from "./ResultTable";
-import { formatValue } from "../lib/format";
+import { formatValue, toLabel } from "../lib/format";
 
 export default function Answer({ message, onRetry, busy }) {
   const { status, text, sql, result, error, done } = message;
   const hasRows = result?.rows.length > 0;
+  const isSingleValue = result?.rows.length === 1 && result.columns.length === 1;
   const blocked = error?.code === "UNSAFE_QUERY";
 
   return (
@@ -33,14 +34,23 @@ export default function Answer({ message, onRetry, busy }) {
       {hasRows && (
         <>
           <h2>{result.title}</h2>
-          {result.chart && <ResultChart chart={result.chart} rows={result.rows} />}
-          <details open={!result.chart}>
-            <summary>
-              Table ({result.rows.length} {result.rows.length === 1 ? "row" : "rows"}
-              {result.truncated && ", limit reached"})
-            </summary>
-            <ResultTable columns={result.columns} rows={result.rows} />
-          </details>
+          {isSingleValue ? (
+            <p className="single-value">
+              <strong>{formatValue(result.rows[0][result.columns[0]])}</strong>
+              {toLabel(result.columns[0])}
+            </p>
+          ) : (
+            <>
+              {result.chart && <ResultChart chart={result.chart} rows={result.rows} />}
+              <details open={!result.chart}>
+                <summary>
+                  Table ({result.rows.length} {result.rows.length === 1 ? "row" : "rows"}
+                  {result.truncated && ", limit reached"})
+                </summary>
+                <ResultTable columns={result.columns} rows={result.rows} />
+              </details>
+            </>
+          )}
         </>
       )}
 

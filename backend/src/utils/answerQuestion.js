@@ -55,8 +55,12 @@ export const answerQuestion = async ({ question, signal, send }, { questionToSql
 
       const run = await runQuery(check.sql, signal);
 
-      if (run.ok) result = run;
-      else failed = { sql: query.sql, reason: run.reason };
+      if (run.ok) {
+        result = run;
+      } else {
+        console.warn(`[ask] query failed: ${run.reason}`);
+        failed = { sql: query.sql, reason: run.reason };
+      }
     } else {
       failed = { sql: query.sql ?? "", reason: check.reason };
     }

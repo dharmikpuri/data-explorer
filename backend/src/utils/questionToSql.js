@@ -18,6 +18,7 @@ Rules:
 - "Revenue" means sum(total_amount). "Latest" is relative to max(pickup_at), not today.
 - Show zone names instead of ids by joining zones.
 - Give computed columns short snake_case names and round decimals to 2 places.
+- For a change between days, also return the percentage change. Get the previous value with lagInFrame(toNullable(x)) OVER (ORDER BY day ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING).
 - Return at most 50 rows unless the question needs more. Sort time series by time.
 - No comments, SETTINGS or FORMAT.
 - Cash tips are not recorded, so tip questions should use payment_type = 1.

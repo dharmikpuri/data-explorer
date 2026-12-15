@@ -4,10 +4,10 @@ import { AppError } from "./errors.js";
 import { backoffMs, sleep } from "./retry.js";
 
 const REQUEST_TIMEOUT_MS = 25000;
-const TRIES_PER_MODEL = 2;
+const TRIES_PER_MODEL = 3;
 
 // The next model is used only when the one before it is out of quota or unavailable.
-const MODELS = (process.env.GEMINI_MODELS || "gemini-3.5-flash-lite,gemini-flash-lite-latest")
+const MODELS = (process.env.GEMINI_MODELS || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
   .split(",")
   .map((model) => model.trim())
   .filter(Boolean);

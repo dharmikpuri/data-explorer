@@ -1,0 +1,10 @@
+{
+  "name": "data-explorer-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Data Explorer API, ingestion worker and loader scripts.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

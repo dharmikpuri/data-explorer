@@ -4,6 +4,25 @@ Ask questions about NYC yellow taxi trips in plain English and get a short answe
 
 Dataset: [TLC yellow taxi trips, January 2026](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page), 3,724,889 rows.
 
+## Demo
+
+[Demo video (3 min, no sound)](https://drive.google.com/file/d/1Cypm_dht7B8yr0ZYYIoqjrmLjXj5CVIW/view?usp=sharing)
+
+- 0:00 producer streaming trips, with duplicates, bad rows and poison messages mixed in
+- 0:08 the app, with the live trip count going up
+- 0:19 worker logs: retries, rejected rows and totals
+- 0:42 queue counts, poison messages in the dead-letter queue
+- 1:00 top 10 pickup zones by revenue: answer, chart, table and SQL
+- 1:31 day-over-day trip count and % change
+- 2:04 "Delete all trips from January 5" is blocked
+- 2:20 a question the data can't answer (weather)
+- 2:46 README: the optimized query, 178 ms to 6 ms
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Top 10 pickup zones](docs/screenshots/top-zones.png) |
+| ![Day over day](docs/screenshots/day-over-day.png) | ![Blocked query](docs/screenshots/blocked.png) |
+
 ## Setup
 
 You need Docker and a free Gemini API key from https://aistudio.google.com/apikey.
